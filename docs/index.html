@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DropConvert - Menu-Bar Media Converter for macOS</title>
+  <meta name="description" content="Drop videos, photos, audio, or folders onto your macOS menu bar, or paste YouTube links, to convert them locally.">
+  <meta property="og:title" content="DropConvert for macOS">
+  <meta property="og:description" content="Convert local videos, photos, and audio or download and convert links straight from your macOS menu bar.">
+  <meta property="og:image" content="dropconvert-window.png">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+            <path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"></path>
+          </svg>
+        </span>
+        <span>DropConvert</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#formats">Formats</a>
+        <a href="#install">Install</a>
+        <a class="nav-gh" href="https://github.com/cantkow/dropconvert" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="pill-row">
+            <span class="pill">v1.5.3</span>
+            <span class="pill">macOS 14+</span>
+            <span class="pill">Apple Silicon &amp; Intel</span>
+            <span class="pill">MIT License</span>
+          </div>
+          <h1>Drop media.<br>Paste links.<br><span class="accent">Convert in one step.</span></h1>
+          <p class="lead">
+            A small macOS menu-bar app powered by <strong>ffmpeg</strong>,
+            <strong>ImageIO</strong>, and <strong>yt-dlp</strong>. Drop files or folders, or paste
+            YouTube links, and let DropConvert handle formats, tags, cover art, and subtitles locally.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://github.com/cantkow/dropconvert/releases/latest" target="_blank" rel="noopener">
+              Download Latest DMG
+            </a>
+            <a class="btn btn-secondary" href="#install">Setup Guide</a>
+          </div>
+          <div class="brew-snippet" role="region" aria-label="Install ffmpeg and yt-dlp with Homebrew">
+            <code>brew install ffmpeg yt-dlp</code>
+            <button type="button" class="copy-btn" data-copy="brew install ffmpeg yt-dlp">Copy</button>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="screenshot-frame">
+            <img src="dropconvert-window.png" alt="DropConvert macOS app window showing the drop zone, link box, format options, and queue" width="760" height="1280" loading="eager">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Drop a file, get the format you want</h2>
+          <p>Everything lives in a compact menu-bar popover, with a resizable window whenever you need more room.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="card">
+            <h3>Drop, Paste, or Drag from Photos</h3>
+            <p>Drop files, folders, or photos straight out of Apple Photos onto the menu-bar icon or window. You can also copy files in Finder and press <code>⌘V</code>. Existing files are never overwritten.</p>
+          </article>
+
+          <article class="card">
+            <h3>YouTube &amp; Web Video Links</h3>
+            <p>Paste one or many links (including <code>youtu.be</code>, Shorts, live streams, and YouTube Music). Supports browser cookies or a <code>cookies.txt</code> file for sign-in, full playlists with live item counts, and one-click yt-dlp updates.</p>
+          </article>
+
+          <article class="card">
+            <h3>Ready for Apple Music</h3>
+            <p>Downloaded audio automatically gets clean title, artist, and release year tags, plus square cover art from the video thumbnail for MP3, M4A, AIFF, and FLAC.</p>
+          </article>
+
+          <article class="card">
+            <h3>Smart Fallbacks</h3>
+            <p>If copying streams doesn't fit the new container, DropConvert re-encodes automatically. If hardware encoding fails, it switches to software. Broken subtitles or cover art are skipped with a note instead of aborting the job.</p>
+          </article>
+
+          <article class="card">
+            <h3>Full-Resolution iPhone Photos</h3>
+            <p>Converts iPhone HEIC and RAW photos at full resolution using macOS ImageIO (to JPG, PNG, TIFF, BMP, HEIC, or AVIF), keeping rotation, camera metadata, and Display P3 color intact.</p>
+          </article>
+
+          <article class="card">
+            <h3>A Queue That Stays Out of Your Way</h3>
+            <p>Run 1, 2, or 4 jobs at once, see file size savings, drag to reorder, and drag finished files straight into Slack, Mail, or Finder. Your Mac stays awake while jobs run, and unfinished jobs resume after a quit.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="formats" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Every format your Mac and ffmpeg support</h2>
+          <p>DropConvert checks your installed ffmpeg and macOS ImageIO at launch and only shows formats ready to use.</p>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Format categories">
+          <button class="tab active" role="tab" aria-selected="true" data-tab="video">Video (18)</button>
+          <button class="tab" role="tab" aria-selected="false" data-tab="still">Still Image (8)</button>
+          <button class="tab" role="tab" aria-selected="false" data-tab="animated">Animated (1)</button>
+          <button class="tab" role="tab" aria-selected="false" data-tab="audio">Audio Only (8)</button>
+        </div>
+
+        <div class="format-panels">
+          <div class="format-panel active" data-panel="video">
+            <ul class="format-list">
+              <li><strong>MP4</strong><span>H.264, HEVC (H.265), AV1 · hardware acceleration, web playback, and subtitles</span></li>
+              <li><strong>MOV</strong><span>H.264, HEVC (H.265), ProRes 422 (Proxy / Standard / HQ)</span></li>
+              <li><strong>MKV</strong><span>H.264, HEVC (H.265) · keeps embedded subtitle tracks</span></li>
+              <li><strong>M4V</strong><span>H.264 · ready for Apple devices with subtitles</span></li>
+              <li><strong>WebM</strong><span>VP9 + Opus, AV1 + Opus</span></li>
+              <li><strong>Classic &amp; Broadcast</strong><span>AVI, MPG (MPEG-2), MPEG-TS, FLV, 3GP, WMV, OGV</span></li>
+            </ul>
+          </div>
+
+          <div class="format-panel" data-panel="still">
+            <ul class="format-list">
+              <li><strong>HEIC &amp; AVIF</strong><span>Modern compact photos via macOS ImageIO, keeping metadata and Display P3 color</span></li>
+              <li><strong>JPG &amp; WebP</strong><span>Full-resolution JPG via ImageIO, plus WebP when your ffmpeg build includes it</span></li>
+              <li><strong>PNG, TIFF, BMP, QOI</strong><span>Lossless images that keep exact pixels unless you choose a smaller size</span></li>
+            </ul>
+          </div>
+
+          <div class="format-panel" data-panel="animated">
+            <ul class="format-list">
+              <li><strong>GIF</strong><span>Custom two-pass color palette for sharp, smooth animations</span></li>
+            </ul>
+          </div>
+
+          <div class="format-panel" data-panel="audio">
+            <ul class="format-list">
+              <li><strong>MP3</strong><span>High-quality variable bitrate with Apple Music tags and square cover art</span></li>
+              <li><strong>M4A</strong><span>AAC or lossless ALAC with tags and square cover art</span></li>
+              <li><strong>AIFF &amp; FLAC</strong><span>Lossless audio with tags and square cover art</span></li>
+              <li><strong>WAV, CAF, OGG Opus</strong><span>Uncompressed PCM and compact Opus audio</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="section">
+      <div class="container install-grid">
+        <div>
+          <h2>Install in under a minute</h2>
+          <p class="muted">Requires macOS 14 Sonoma or later, <code>ffmpeg</code>, and optionally <code>yt-dlp</code> for downloading links.</p>
+
+          <div class="step">
+            <span class="step-num">1</span>
+            <div>
+              <h3>Install ffmpeg &amp; yt-dlp</h3>
+              <div class="code-box">
+                <code>brew install ffmpeg yt-dlp</code>
+                <button type="button" class="copy-btn" data-copy="brew install ffmpeg yt-dlp">Copy</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="step">
+            <span class="step-num">2</span>
+            <div>
+              <h3>Download DropConvert</h3>
+              <p class="small muted">Grab the universal DMG and <code>.sha256</code> checksum from <a href="https://github.com/cantkow/dropconvert/releases/latest" target="_blank" rel="noopener">GitHub Releases</a>, open the DMG, and drag DropConvert to Applications.</p>
+            </div>
+          </div>
+
+          <div class="step">
+            <span class="step-num">3</span>
+            <div>
+              <h3>First launch on macOS 15+</h3>
+              <p class="small muted">GitHub builds aren't notarized yet. If macOS blocks the first launch, open <strong>System Settings → Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="about-card">
+          <img src="dropconvert-about.png" alt="About DropConvert window showing version and feature pills" width="880" height="860" loading="lazy">
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>DropConvert · MIT License</span>
+      <div class="footer-links">
+        <a href="https://github.com/cantkow/dropconvert" target="_blank" rel="noopener">Source Code</a>
+        <a href="https://github.com/cantkow/dropconvert/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/cantkow/dropconvert/issues" target="_blank" rel="noopener">Issues</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const text = btn.getAttribute('data-copy');
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          const original = btn.textContent;
+          btn.textContent = 'Copied';
+          setTimeout(() => { btn.textContent = original; }, 1800);
+        } catch (_) {}
+      });
+    });
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const key = tab.getAttribute('data-tab');
+        document.querySelectorAll('.tab').forEach(t => {
+          const active = t === tab;
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        document.querySelectorAll('.format-panel').forEach(panel => {
+          panel.classList.toggle('active', panel.getAttribute('data-panel') === key);
+        });
+      });
+    });
+  </script>
+</body>
+</html>
