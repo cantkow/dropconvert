@@ -39,7 +39,7 @@ Anyway**. (The older right-click → Open shortcut no longer overrides Gatekeepe
 Verify a download with:
 
 ```sh
-shasum -a 256 -c DropConvert-1.5.3.dmg.sha256
+shasum -a 256 -c DropConvert-1.5.4.dmg.sha256
 ```
 
 The `.sha256` file matches the DMG filename, so `-c` works directly when both files are in the same folder.
@@ -58,8 +58,9 @@ The `.sha256` file matches the DMG filename, so `-c` works directly when both fi
   cover art from the video thumbnail (MP3, M4A, AIFF, FLAC).
 - Converts still images (including full-resolution iPhone HEIC and RAW photos) using macOS ImageIO for JPG, PNG, TIFF,
   BMP, HEIC, and AVIF, keeping rotation, camera metadata, and Display P3 color intact.
-- Pause the queue, run 1, 2, or 4 jobs at once, change a job's format before it runs, drag to reorder, retry failed
-  jobs, and switch quickly with recent format chips.
+- Pause the queue, run 1, 2, or 4 local conversions at once (remote downloads always run strictly 1 at a time with
+  automatic cooldowns and an auto-pause circuit breaker to avoid YouTube rate limits), change a job's format before it
+  runs, drag to reorder, retry failed jobs, and switch quickly with recent format chips.
 - Completed jobs show before/after file size savings and can be dragged straight out of the queue into Finder, Mail,
   Slack, or other apps.
 - Unfinished jobs (including downloaded playlist items) are saved and resume automatically after a quit or crash.
@@ -113,12 +114,14 @@ if a file already exists, and safely shortened if a title exceeds the filesystem
 - **Hardware encoder (gear menu):** uses VideoToolbox for H.264, HEVC, and ProRes. On by default for speed; turn it off
   for `libx264`/`libx265` if you prefer smaller files. If VideoToolbox rejects an unusual file, DropConvert automatically
   falls back to software encoding.
-- **Gear menu:** concurrent jobs (1 / 2 / 4), output folder, show in Finder when done, notify when done, launch at
+- **Gear menu:** concurrent local jobs (1 / 2 / 4), output folder, show in Finder when done, notify when done, launch at
   login, cookies, playlists, subtitles, update yt-dlp, copy diagnostics, About.
 
-Jobs run in the order they were added (1 at a time by default, or up to 2 or 4 at once from the gear menu). Failed or
-cancelled jobs leave no partial files, and existing files are never overwritten (`clip.mp4` becomes `clip 2.mp4`).
-DropConvert also registers as an "Open With" app for videos, audio, and images in Finder.
+Local conversions can run 1, 2, or 4 at once; remote link downloads always run strictly 1 at a time with automatic
+request pacing, a randomized 5 to 10 second cooldown between batch links, and an automatic pause if YouTube triggers a
+bot check, `429` rate limit, or cookie error. Failed or cancelled jobs leave no partial files, and existing files are
+never overwritten (`clip.mp4` becomes `clip 2.mp4`). DropConvert also registers as an "Open With" app for videos, audio,
+and images in Finder.
 
 ## Requirements
 

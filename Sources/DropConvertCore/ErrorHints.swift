@@ -2,6 +2,27 @@ import Foundation
 
 /// Turns the noisiest yt-dlp and ffmpeg failures into a sentence a person can act on.
 public enum ErrorHints {
+    /// Returns true when a remote download failure indicates a rate limit,
+    /// bot check, or blocked browser cookies database, so the queue should
+    /// pause instead of hammering the site with the remaining links.
+    public static func shouldPauseQueue(for stderr: String) -> Bool {
+        let text = stderr.lowercased()
+        func has(_ needle: String) -> Bool { text.contains(needle) }
+
+        if (has("could not find") && has("cookies database"))
+            || (has("cookies") && (has("operation not permitted") || has("permission denied") || has("failed to decrypt"))) {
+            return true
+        }
+        if has("sign in to confirm") || has("confirm you're not a bot")
+            || has("confirm you’re not a bot") {
+            return true
+        }
+        if has("http error 429") || has("too many requests") {
+            return true
+        }
+        return false
+    }
+
     public static func message(for stderr: String) -> String? {
         let text = stderr.lowercased()
         func has(_ needle: String) -> Bool { text.contains(needle) }

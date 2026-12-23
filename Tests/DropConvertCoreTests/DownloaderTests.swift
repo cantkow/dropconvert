@@ -64,6 +64,20 @@ extension DownloaderTests {
         XCTAssertTrue(Downloader.metadataArguments.contains("--embed-metadata"))
     }
 
+    func testPacingArgumentsScaleWithPlaylistsAndSubtitles() {
+        let single = Downloader.pacingArguments(isPlaylist: false, embedSubtitles: false)
+        XCTAssertTrue(single.contains("--sleep-requests"))
+        XCTAssertFalse(single.contains("--sleep-interval"))
+        XCTAssertFalse(single.contains("--sleep-subtitles"))
+
+        let playlistWithSubs = Downloader.pacingArguments(isPlaylist: true, embedSubtitles: true)
+        XCTAssertTrue(playlistWithSubs.contains("--sleep-requests"))
+        XCTAssertTrue(playlistWithSubs.contains("--sleep-interval"))
+        XCTAssertTrue(playlistWithSubs.contains("--max-sleep-interval"))
+        XCTAssertTrue(playlistWithSubs.contains("--sleep-subtitles"))
+        XCTAssertGreaterThanOrEqual(Downloader.batchCooldownRange.lowerBound, 5)
+    }
+
     /// Runs the tagging rules through the installed yt-dlp on offline video
     /// info, so no network is needed. Skipped when yt-dlp isn't installed.
     func testMetadataRulesPickTitleAndArtist() throws {

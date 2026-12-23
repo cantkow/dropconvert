@@ -59,6 +59,24 @@ public struct Downloader: Sendable {
                                     : Self.lastMeaningfulLine(output) ?? "yt-dlp -U failed.")
     }
 
+    /// Randomized cooldown (seconds) between consecutive remote download jobs
+    /// in a multi-link batch, keeping single-link downloads instant while
+    /// preventing rapid-fire bursts that trigger YouTube IP blocks.
+    public static let batchCooldownRange: ClosedRange<Int> = 5...10
+
+    /// Pacing arguments passed to yt-dlp to avoid triggering YouTube rate limits
+    /// and bot-check walls during metadata, subtitle, and playlist extraction.
+    public static func pacingArguments(isPlaylist: Bool, embedSubtitles: Bool) -> [String] {
+        var args = ["--sleep-requests", "1.5"]
+        if embedSubtitles {
+            args += ["--sleep-subtitles", "5"]
+        }
+        if isPlaylist {
+            args += ["--sleep-interval", "5", "--max-sleep-interval", "12"]
+        }
+        return args
+    }
+
     /// yt-dlp arguments that tag the downloaded file so Apple Music and other
     /// players show a proper title and artist. Only the embedded tags change; the
     /// file name still comes from the video title.

@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.4] - 2026-12-23
+
+### Changed
+
+- Remote link downloads now always run strictly sequentially (1 at a time), even when **Concurrent local jobs** is set to 2 or 4.
+- Added automatic pacing to protect against YouTube rate limits and IP bot-checks: `yt-dlp` pauses between extraction requests (and between playlist items and subtitles), and multi-link batches wait a randomized 5 to 10 second cooldown between consecutive downloads while keeping single-link downloads instant.
+- Added an automatic queue circuit breaker: if a remote download hits a YouTube bot check, `429` rate limit, or blocked browser cookies error, DropConvert immediately pauses the queue with a banner explaining why instead of burning through the remaining queued links.
+
 ## [1.5.3] - 2026-12-23
 
 ### Added

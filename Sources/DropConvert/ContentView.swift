@@ -47,7 +47,7 @@ struct ContentView: View {
                 Toggle("Show in Finder when done", isOn: $settings.revealWhenDone)
                 Toggle("Notify when done", isOn: $settings.notifyWhenDone)
                 Toggle("Launch at login", isOn: $settings.launchAtLogin)
-                Menu("Concurrent jobs") {
+                Menu("Concurrent local jobs") {
                     ForEach([1, 2, 4], id: \.self) { count in
                         let label = count == 1 ? "1 (Default)" : "\(count)"
                         Button(settings.maxConcurrentJobs == count ? "✓ \(label)" : label) {
@@ -345,6 +345,12 @@ struct ContentView: View {
                     Button("Clear finished") { queue.clearFinished() }.buttonStyle(.link)
                 }
             }
+            if let reason = queue.pauseReason {
+                Text(reason)
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             ScrollView {
                 VStack(spacing: 8) {
                     ForEach(Array(queue.jobs.enumerated()), id: \.element.id) { index, job in
@@ -502,8 +508,8 @@ private struct JobRow: View {
     @ViewBuilder private var detail: some View {
         switch job.state {
         case .queued:
-            Text(job.isRemote ? "Waiting to download" : "Waiting")
-                .font(.caption2).foregroundStyle(.secondary)
+            Text(job.detail ?? (job.isRemote ? "Waiting to download" : "Waiting"))
+                .font(.caption2).foregroundStyle(.secondary).monospacedDigit()
         case .running(let fraction):
             if let fraction {
                 ProgressView(value: fraction)

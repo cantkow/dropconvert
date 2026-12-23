@@ -46,4 +46,12 @@ final class ErrorHintsTests: XCTestCase {
         let permDenied = ErrorHints.message(for: "PermissionError: [Errno 1] Operation not permitted: 'Cookies'")
         XCTAssertTrue(permDenied?.contains("Full Disk Access") == true)
     }
+
+    func testShouldPauseQueueCircuitBreaker() {
+        XCTAssertTrue(ErrorHints.shouldPauseQueue(for: "ERROR: Sign in to confirm you're not a bot"))
+        XCTAssertTrue(ErrorHints.shouldPauseQueue(for: "ERROR: HTTP Error 429: Too Many Requests"))
+        XCTAssertTrue(ErrorHints.shouldPauseQueue(for: "ERROR: could not find chrome cookies database in \"/Users/alice/Library/Application Support/Google/Chrome\""))
+        XCTAssertFalse(ErrorHints.shouldPauseQueue(for: "ERROR: Private video"))
+        XCTAssertFalse(ErrorHints.shouldPauseQueue(for: "ERROR: Video unavailable"))
+    }
 }

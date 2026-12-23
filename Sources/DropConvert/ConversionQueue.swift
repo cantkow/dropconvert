@@ -20,11 +20,15 @@ final class ConversionQueue: ObservableObject {
     @Published private(set) var downloader: Downloader?
     @Published private(set) var isLocating = true
     @Published private(set) var isPaused = false
+    @Published private(set) var pauseReason: String?
     @Published private(set) var isUpdatingDownloader = false
     @Published private(set) var downloaderUpdateMessage: String?
     let settings: Settings
 
     private var runningJobs: [Job] = []
+    private var downloadCooldownTask: Task<Void, Never>?
+    private var cooldownJobID: UUID?
+    private var nextRemoteDownloadAllowedAt: Date?
     private let store = QueueStore()
     private var pendingRecords: [JobRecord] = []
     private var deferredFiles: [URL] = []
@@ -179,8 +183,10 @@ final class ConversionQueue: ObservableObject {
     }
 
     func cancel(_ job: Job) {
+        if job.id == cooldownJobID { cancelDownloadCooldown() }
         if job.state == .queued {
             job.state = .cancelled
+            job.detail = nil
         } else if case .running = job.state {
             job.state = .cancelled
             if let process = job.process {
@@ -209,6 +215,11 @@ final class ConversionQueue: ObservableObject {
     func retry(_ job: Job) {
         guard job.state.isFinished, job.state != .done,
               let index = jobs.firstIndex(where: { $0 === job }) else { return }
+        if isPaused && pauseReason != nil {
+            isPaused = false
+            pauseReason = nil
+            nextRemoteDownloadAllowedAt = nil
+        }
         let output: URL?
         if job.isRemote {
             output = nil
@@ -243,6 +254,7 @@ final class ConversionQueue: ObservableObject {
     }
 
     func remove(_ job: Job) {
+        if job.id == cooldownJobID { cancelDownloadCooldown() }
         if case .running = job.state { cancel(job) }
         jobs.removeAll { $0 === job }
         runningJobs.removeAll { $0 === job }
@@ -306,12 +318,19 @@ final class ConversionQueue: ObservableObject {
 
     func setPaused(_ paused: Bool) {
         isPaused = paused
-        if !paused { startNext() }
+        if paused {
+            cancelDownloadCooldown()
+        } else {
+            pauseReason = nil
+            nextRemoteDownloadAllowedAt = nil
+            startNext()
+        }
         updateBadge()
         updateSleepAssertion()
     }
 
     func shutdown() {
+        cancelDownloadCooldown()
         // Persist unfinished jobs as "queued" BEFORE cancelling live processes,
         // so normal quit restores and resumes them on the next launch.
         save()
@@ -415,8 +434,21 @@ final class ConversionQueue: ObservableObject {
             return
         }
         let limit = max(1, settings.maxConcurrentJobs)
-        while runningJobs.count < limit,
-              let job = jobs.first(where: { $0.state == .queued }) {
+        while runningJobs.count < limit {
+            // Remote downloads ALWAYS run strictly sequentially (1 at a time)
+            // with randomized cooldowns between consecutive links so batches
+            // don't trigger YouTube rate limits or IP bot-checks.
+            let remoteBusy = runningJobs.contains(where: \.isRemote) || downloadCooldownTask != nil
+            guard let job = jobs.first(where: { $0.state == .queued && (!remoteBusy || !$0.isRemote) })
+            else { break }
+
+            if job.isRemote,
+               let allowedAt = nextRemoteDownloadAllowedAt,
+               allowedAt.timeIntervalSinceNow > 0.5 {
+                startDownloadCooldown(for: job, until: allowedAt)
+                continue
+            }
+
             if runningJobs.isEmpty {
                 batchCompletedOutputs = []
                 batchDoneCount = 0
@@ -454,6 +486,37 @@ final class ConversionQueue: ObservableObject {
         }
         updateBadge()
         updateSleepAssertion()
+    }
+
+    private func startDownloadCooldown(for job: Job, until target: Date) {
+        cancelDownloadCooldown()
+        cooldownJobID = job.id
+        downloadCooldownTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                let remaining = Int(ceil(target.timeIntervalSinceNow))
+                if remaining <= 0 { break }
+                if job.state == .queued {
+                    job.detail = "Waiting \(remaining)s to avoid rate limits…"
+                }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+            }
+            guard !Task.isCancelled, let self else { return }
+            if job.state == .queued { job.detail = nil }
+            self.downloadCooldownTask = nil
+            self.cooldownJobID = nil
+            self.startNext()
+        }
+    }
+
+    private func cancelDownloadCooldown() {
+        downloadCooldownTask?.cancel()
+        downloadCooldownTask = nil
+        if let id = cooldownJobID,
+           let job = jobs.first(where: { $0.id == id }),
+           job.state == .queued {
+            job.detail = nil
+        }
+        cooldownJobID = nil
     }
 
     private func runDownload(_ job: Job, link: URL, ffmpeg: FFmpeg, started: Date) {
@@ -536,6 +599,9 @@ final class ConversionQueue: ObservableObject {
             await MainActor.run {
                 job.process = nil
                 job.elapsed = Date().timeIntervalSince(started)
+                // Schedule randomized cooldown before any subsequent remote download.
+                let cooldown = Double(Int.random(in: Downloader.batchCooldownRange))
+                self.nextRemoteDownloadAllowedAt = Date().addingTimeInterval(cooldown)
 
                 if cancelledBefore || job.state == .cancelled {
                     Self.remove(staging)
@@ -558,6 +624,14 @@ final class ConversionQueue: ObservableObject {
                     job.staging = nil
                     job.state = .failed(message)
                     job.errorDetails = stderr.isEmpty ? message : stderr
+                    // Circuit breaker: pause immediately on bot checks, 429 rate limits,
+                    // or blocked browser cookies instead of firing remaining queued links.
+                    let moreRemoteQueued = self.jobs.contains { $0 !== job && $0.isRemote && $0.state == .queued }
+                    if moreRemoteQueued && ErrorHints.shouldPauseQueue(for: stderr) {
+                        self.isPaused = true
+                        self.pauseReason = "Queue paused to avoid blocks: \(message)"
+                        self.cancelDownloadCooldown()
+                    }
                     self.finished(job)
                     return
                 }
@@ -623,6 +697,10 @@ final class ConversionQueue: ObservableObject {
             "-o", staging.appendingPathComponent("%(title)s.%(ext)s").path,
         ]
         args += Downloader.metadataArguments
+        args += Downloader.pacingArguments(
+            isPlaylist: settings.downloadPlaylists,
+            embedSubtitles: settings.embedSubtitles && job.format.kind == .video
+        )
         args += settings.downloadPlaylists ? ["--yes-playlist"] : ["--no-playlist"]
         if let cookiesFile = settings.cookiesFile,
            FileManager.default.isReadableFile(atPath: cookiesFile.path) {
@@ -1101,7 +1179,7 @@ final class ConversionQueue: ObservableObject {
     // MARK: - Sleep prevention & notifications
 
     private func updateSleepAssertion() {
-        if !runningJobs.isEmpty {
+        if !runningJobs.isEmpty || downloadCooldownTask != nil {
             if sleepActivity == nil {
                 sleepActivity = ProcessInfo.processInfo.beginActivity(
                     options: [.idleSystemSleepDisabled, .suddenTerminationDisabled],
